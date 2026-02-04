@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: kreditbee_db
+    environment:
+      POSTGRES_USER: kreditbee
+      POSTGRES_PASSWORD: password123
+      POSTGRES_DB: kreditbee
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kreditbee"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kreditbee_network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: kreditbee_redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - kreditbee_network
+
+  # User Service
+  user-service:
+    build:
+      context: .
+      dockerfile: services/user-service/Dockerfile
+    container_name: user_service
+    environment:
+      DATABASE_URL: postgresql://kreditbee:password123@postgres:5432/kreditbee
+      JWT_SECRET: your-secret-key-change-in-production
+      APP_ENV: development
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kreditbee_network
+
+  # Loan Service
+  loan-service:
+    build:
+      context: .
+      dockerfile: services/loan-service/Dockerfile
+    container_name: loan_service
+    environment:
+      DATABASE_URL: postgresql://kreditbee:password123@postgres:5432/kreditbee
+      USER_SERVICE_URL: http://user-service:8001
+      APP_ENV: development
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kreditbee_network
+
+  # Payment Service
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    container_name: payment_service
+    environment:
+      DATABASE_URL: postgresql://kreditbee:password123@postgres:5432/kreditbee
+      LOAN_SERVICE_URL: http://loan-service:8002
+      REDIS_URL: redis://redis:6379
+      APP_ENV: development
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - kreditbee_network
+
+  # Notification Service
+  notification-service:
+    build:
+      context: .
+      dockerfile: services/notification-service/Dockerfile
+    container_name: notification_service
+    environment:
+      DATABASE_URL: postgresql://kreditbee:password123@postgres:5432/kreditbee
+      APP_ENV: development
+    ports:
+      - "8004:8004"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kreditbee_network
+
+  # Worker Service
+  worker-service:
+    build:
+      context: .
+      dockerfile: services/worker-service/Dockerfile
+    container_name: worker_service
+    environment:
+      DATABASE_URL: postgresql://kreditbee:password123@postgres:5432/kreditbee
+      LOAN_SERVICE_URL: http://loan-service:8002
+      PAYMENT_SERVICE_URL: http://payment-service:8003
+      NOTIFICATION_SERVICE_URL: http://notification-service:8004
+      APP_ENV: development
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - kreditbee_network
+
+volumes:
+  postgres_data:
+
+networks:
+  kreditbee_network:
+    driver: bridge
