@@ -366,8 +366,4 @@ locust -f tests/load_test.py
 
 ---
 
-## 👨‍💼 Author
 
-Built as a portfolio project demonstrating backend engineering excellence.
-
-**Questions?** Check service `main.py` files for detailed comments and inline documentation.
