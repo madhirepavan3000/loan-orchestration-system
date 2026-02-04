@@ -48,13 +48,10 @@ A backend system that manages the complete loan lifecycle:
 ### Local Development with Docker
 
 ```bash
-# Clone repository
 cd /path/to/kreditbee
 
-# Start all services
 docker-compose -f infra/docker-compose.yml up -d
 
-# Verify services are healthy
 curl http://localhost:8001/health
 curl http://localhost:8002/health
 curl http://localhost:8003/health
@@ -366,67 +363,6 @@ locust -f tests/load_test.py
 
 ---
 
-## 🚀 Deployment
-
-### AWS Deployment
-
-```bash
-# Build and push Docker images to ECR
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account-id>.dkr.ecr.us-east-1.amazonaws.com
-
-docker build -t user-service services/user-service/
-docker tag user-service:latest <account-id>.dkr.ecr.us-east-1.amazonaws.com/user-service:latest
-docker push <account-id>.dkr.ecr.us-east-1.amazonaws.com/user-service:latest
-
-# Deploy to ECS
-# (Add CloudFormation/Terraform templates)
-```
-
-### Kubernetes Deployment
-
-```bash
-# Apply Kubernetes manifests (to be created)
-kubectl apply -f k8s/
-```
-
----
-
-## 📝 Interview Talking Points
-
-> "I built a microservice-based loan orchestration system focusing on **idempotency**, **retries**, and **failure handling**."
-
-- ✅ **Idempotency**: Prevent double charges with idempotency keys
-- ✅ **Retry Logic**: Exponential backoff for failed payments
-- ✅ **Async Processing**: Worker service for non-blocking disbursement
-- ✅ **State Machine**: Loan status transitions with validation
-- ✅ **Observability**: Structured JSON logging for debugging
-- ✅ **Reliability**: Graceful error handling, health checks
-- ✅ **Scalability**: Microservices architecture, async workers
-- ✅ **Database Design**: Proper indexing, foreign keys, constraints
-
----
-
-## 📚 Learning Resources
-
-- [FastAPI Documentation](https://fastapi.tiangolo.com/)
-- [SQLAlchemy ORM](https://docs.sqlalchemy.org/)
-- [Docker Best Practices](https://docs.docker.com/develop/dev-best-practices/)
-- [Fintech Backend Design](https://stripe.com/docs)
-
----
-
-## 🤝 Contributing
-
-1. Create feature branch: `git checkout -b feature/amazing-feature`
-2. Commit changes: `git commit -m 'Add amazing feature'`
-3. Push to branch: `git push origin feature/amazing-feature`
-4. Open Pull Request
-
----
-
-## 📄 License
-
-Proprietary - KreditBee
 
 ---
 
